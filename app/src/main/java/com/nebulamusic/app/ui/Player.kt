@@ -408,6 +408,12 @@ fun PlayerScreen(
     val session = LocalSession.current
     val style by vm.prefs.playerStyle.collectAsState()
     var lyricsOpen by remember { mutableStateOf(false) }
+    // null = not known yet (or server unreachable): the button stays usable; false = the server has no lyrics for this song.
+    val hasLyrics by produceState<Boolean?>(null, beat?.id) {
+        value = null
+        val t = beat ?: return@produceState
+        value = try { vm.lyricsFor(t) != null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+    }
     var lyricsFull by remember { mutableStateOf(false) }
     LaunchedEffect(lyricsOpen) { if (!lyricsOpen) lyricsFull = false }
     // Back inside the lyrics closes them (fullscreen first) instead of closing the whole player.
@@ -653,9 +659,12 @@ fun PlayerScreen(
                     }
                     Adaptive(
                         sampler,
-                        Modifier.width(50.dp).height(40.dp).clip(RoundedCornerShape(50)).clickable { lyricsOpen = !lyricsOpen }
+                        Modifier.width(50.dp).height(40.dp).clip(RoundedCornerShape(50)).clickable {
+                            if (hasLyrics == false && !lyricsOpen) Toast.makeText(ctx, R.string.lyrics_none, Toast.LENGTH_SHORT).show()
+                            else lyricsOpen = !lyricsOpen
+                        }
                     ) { fg ->
-                        Icon(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), tint = if (lyricsOpen) Accent else fg, modifier = Modifier.size(24.dp))
+                        Icon(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), tint = if (lyricsOpen) Accent else fg.copy(alpha = if (hasLyrics == false) 0.3f else 1f), modifier = Modifier.size(24.dp))
                     }
                     Spacer(Modifier.weight(1f))
                     Adaptive(
