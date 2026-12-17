@@ -115,7 +115,10 @@ suspend fun loadArtInfo(ctx: android.content.Context, url: String?): Pair<Color?
         val ratio = bmp.height / bmp.width.toFloat()
         fun scaled(src: android.graphics.Bitmap, w: Int) =
             android.graphics.Bitmap.createScaledBitmap(src, w, (w * ratio).toInt().coerceAtLeast(1), true)
-        val small = scaled(scaled(scaled(scaled(bmp, 4), 9), 20), 44)
+        // Halve step by step so every output pixel really averages its neighbourhood (a single big bilinear jump aliases).
+        var small = bmp
+        while (small.width > 6) small = scaled(small, (small.width / 2).coerceAtLeast(4))
+        small = scaled(scaled(scaled(small, 9), 20), 44)
         c to small.asImageBitmap()
     }
 }
@@ -390,6 +393,7 @@ fun PlayerScreen(
     currentTab: Tab,
     onSwipeDelta: (Float) -> Unit = {},
     onSwipeEnd: (Float) -> Unit = {},
+    backEnabled: Boolean = true,
 ) {
     val ctx = LocalContext.current
     val player = vm.player
@@ -407,7 +411,7 @@ fun PlayerScreen(
     var lyricsFull by remember { mutableStateOf(false) }
     LaunchedEffect(lyricsOpen) { if (!lyricsOpen) lyricsFull = false }
     // Back inside the lyrics closes them (fullscreen first) instead of closing the whole player.
-    androidx.activity.compose.BackHandler(enabled = lyricsOpen) { if (lyricsFull) lyricsFull = false else lyricsOpen = false }
+    androidx.activity.compose.BackHandler(enabled = lyricsOpen && backEnabled) { if (lyricsFull) lyricsFull = false else lyricsOpen = false }
     val lyricsT by animateFloatAsState(if (lyricsOpen) 1f else 0f, tween(380), label = "lyricsT")
 
     // Poweramp-style track change: the previous cover/colours/title stay on screen until the next

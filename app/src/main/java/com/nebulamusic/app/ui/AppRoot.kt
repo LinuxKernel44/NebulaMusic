@@ -456,6 +456,7 @@ fun AppRoot(vm: MainViewModel) {
                         onAudioInfo = { audioInfoOpen = true },
                         playerBackdrop = playerBackdrop,
                         currentTab = tab,
+                        backEnabled = playerOpen && !sheetOpen,
                         onSwipeDelta = { d ->
                             val next = (progress.value + d / rootHeight).coerceIn(0f, 1f)
                             scope.launch { progress.snapTo(next) }
